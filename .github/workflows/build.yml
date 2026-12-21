@@ -36,7 +36,6 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-<<<<<<< HEAD
           name: darwin-amd64
           path: dist/*_darwin_amd64.zip
 
@@ -47,8 +46,6 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-=======
->>>>>>> origin/allow-rebuilding-with-image-or-user-data
           name: linux-amd64
           path: dist/*_linux_amd64.zip
 
@@ -56,3 +53,8 @@ jobs:
         with:
           name: linux-arm64
           path: dist/*_linux_arm64.zip
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-amd64
+          path: dist/*_windows_amd64.zip
