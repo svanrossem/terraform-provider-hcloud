@@ -17,11 +17,12 @@ name: Cut fork release
 #
 # GitHub Actions can't watch another repo's tags directly, so this polls
 # on a schedule instead. A merge conflict opens a "resolve/<tag>" PR
-# against the feature branch for Copilot to fix, which
+# (the feature branch merged into the upstream tag) against a
+# "base/<tag>" branch for Copilot to fix, which
 # .github/workflows/copilot-autopilot.yml then drives to a merge before
-# rerunning this workflow. See scripts/cut-fork-tag.sh for the per-tag
-# logic and MAINTAINING.md for the manual equivalent and the versioning
-# scheme.
+# rerunning this workflow, which then cuts the release from base/<tag>.
+# See scripts/cut-fork-tag.sh for the per-tag logic and MAINTAINING.md
+# for the manual equivalent and the versioning scheme.
 
 on:
   schedule:

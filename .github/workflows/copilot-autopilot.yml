@@ -28,7 +28,6 @@ env:
   GH_REPO: ${{ github.repository }}
   # Must be a real user PAT: Copilot ignores @copilot mentions from bots.
   GH_TOKEN: ${{ secrets.SYNC_PAT }}
-  FEATURE_BRANCH: allow-rebuilding-with-image-or-user-data
 
 jobs:
   drive:

@@ -16,15 +16,19 @@
 # which builds and publishes it exactly like an upstream release, just
 # with the fork's feature merged in.
 #
-# On a merge conflict, cuts nothing. Instead it merges the upstream tag
-# INTO $FEATURE_BRANCH on a "resolve/<tag>" branch and commits that merge
-# with the conflict markers still in it - so the history is a real
-# two-parent merge no matter who fixes the files - opens a PR for it
-# against $FEATURE_BRANCH and asks GitHub Copilot coding agent (@copilot)
-# to resolve the markers. .github/workflows/copilot-autopilot.yml then
-# drives that PR to a merge without a human and reruns this workflow; with
-# the tag now in $FEATURE_BRANCH the merge is clean and the release is
-# cut. GH_TOKEN must be a real user PAT with Copilot coding agent access:
+# On a merge conflict, cuts nothing. Instead it pushes the upstream tag
+# as a "base/<tag>" branch, starts a "resolve/<tag>" branch from that same
+# tag, merges $FEATURE_BRANCH INTO it and commits that merge with the
+# conflict markers still in it - so the history is a real two-parent
+# merge no matter who fixes the files - opens a PR for it against
+# base/<tag> and asks GitHub Copilot coding agent (@copilot) to resolve
+# the markers. .github/workflows/copilot-autopilot.yml then drives that PR
+# to a merge without a human and reruns this workflow, which now builds
+# on base/<tag> (the resolved merge) instead of the bare upstream tag, so
+# the merge is clean and the release is cut. $FEATURE_BRANCH itself is
+# never touched: it keeps its own history and never absorbs upstream, so
+# the same conflicts may come back on the next release.
+# GH_TOKEN must be a real user PAT with Copilot coding agent access:
 # Copilot ignores @copilot mentions from bots and GitHub App tokens.
 #
 # Idempotent: safe to rerun - does nothing if the tag already
@@ -69,7 +73,21 @@ if git rev-parse -q --verify "refs/tags/$fork_tag" > /dev/null; then
   exit 0
 fi
 
-git checkout -B "$release_branch" "$base_ref"
+# Once a resolve PR has landed, base/<tag> holds the resolved merge:
+# build on that instead of the bare upstream tag. Merging $FEATURE_BRANCH
+# again is then a no-op, or just picks up commits added since.
+base_branch="base/$upstream_tag"
+if git fetch origin "+refs/heads/$base_branch:refs/remotes/origin/$base_branch" --quiet 2> /dev/null; then
+  start_ref="refs/remotes/origin/$base_branch"
+  if ! git merge-base --is-ancestor "$base_ref" "$start_ref"; then
+    echo "error: $base_branch doesn't contain upstream $upstream_tag" >&2
+    exit 1
+  fi
+else
+  start_ref=$base_ref
+fi
+
+git checkout -B "$release_branch" "$start_ref"
 
 if ! git merge "origin/$FEATURE_BRANCH" --no-edit; then
   git merge --abort
@@ -81,15 +99,21 @@ if ! git merge "origin/$FEATURE_BRANCH" --no-edit; then
     exit 0
   fi
 
-  # Merge the tag INTO the feature branch (the opposite direction of the
-  # cut above), so that once this lands the cut is a clean fast-forward.
+  # The PR's base: the upstream tag as a branch in this fork, unless an
+  # earlier resolve PR already created (and landed on) it.
+  if [[ "$start_ref" == "$base_ref" ]]; then
+    git push origin "$base_ref^{commit}:refs/heads/$base_branch"
+  fi
+
+  # Merge the feature branch INTO the upstream tag - the same direction as
+  # the cut above, so once this lands on base/<tag> the cut is clean.
   # Expected to conflict - that's why we're here.
-  git checkout -B "$resolve_branch" "origin/$FEATURE_BRANCH"
-  git merge --no-ff --no-commit "$base_ref" || true
+  git checkout -B "$resolve_branch" "$start_ref"
+  git merge --no-ff --no-commit "origin/$FEATURE_BRANCH" || true
   conflicted=$(git diff --name-only --diff-filter=U)
   git add -u  # not -A: the workflow leaves candidates.txt in the worktree
   git commit --no-verify \
-    -m "Merge upstream $upstream_tag into $FEATURE_BRANCH" \
+    -m "Merge $FEATURE_BRANCH into upstream $upstream_tag" \
     -m "Committed with unresolved conflict markers, to be resolved in the PR."
   git push origin "$resolve_branch" --force
 
@@ -97,7 +121,7 @@ if ! git merge "origin/$FEATURE_BRANCH" --no-edit; then
   {
     echo "Cutting the fork release for upstream \`$upstream_tag\` conflicted with \`$FEATURE_BRANCH\`."
     echo
-    echo "This branch is a real merge of \`$upstream_tag\` into \`$FEATURE_BRANCH\`, committed with the conflict markers still in it. Once they're resolved and this PR is merged, \`cut-fork-release.yml\` cuts the release cleanly."
+    echo "This branch is a real merge of \`$FEATURE_BRANCH\` into upstream \`$upstream_tag\`, committed with the conflict markers still in it. Once they're resolved and this PR is merged into \`$base_branch\`, \`cut-fork-release.yml\` cuts the release from it. \`$FEATURE_BRANCH\` itself is left untouched."
     echo
     echo 'Conflicted files:'
     echo
@@ -107,9 +131,9 @@ if ! git merge "origin/$FEATURE_BRANCH" --no-edit; then
   } > "$body_file"
 
   pr_url=$(gh pr create \
-    --base "$FEATURE_BRANCH" \
+    --base "$base_branch" \
     --head "$resolve_branch" \
-    --title "Resolve conflicts: merge upstream $upstream_tag into $FEATURE_BRANCH" \
+    --title "Resolve conflicts: merge $FEATURE_BRANCH into upstream $upstream_tag" \
     --body-file "$body_file")
 
   # Must be posted with a user PAT - Copilot ignores mentions from bots.

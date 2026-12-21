@@ -64,11 +64,18 @@ only the tags are permanent.
 ### Merge conflicts: resolved by Copilot, no human needed
 
 A merge conflict doesn't fail or open an issue. Instead
-`scripts/cut-fork-tag.sh` merges the upstream tag **into** the feature
-branch on a `resolve/vX.Y.Z` branch, commits that merge with the conflict
-markers still in it (so the history is always a real merge, whoever fixes
-the files), opens a PR against the feature branch and asks `@copilot` to
-resolve the markers.
+`scripts/cut-fork-tag.sh` pushes the upstream tag as a `base/vX.Y.Z`
+branch, merges the feature branch **into** that tag on a `resolve/vX.Y.Z`
+branch, commits that merge with the conflict markers still in it (so the
+history is always a real merge, whoever fixes the files), opens a PR from
+`resolve/vX.Y.Z` into `base/vX.Y.Z` and asks `@copilot` to resolve the
+markers.
+
+The feature branch itself is never changed by this: it doesn't absorb
+upstream, so a conflict resolved for one release can come back on the
+next one and is resolved again there. When `base/vX.Y.Z` exists, the cut
+builds on it instead of the bare upstream tag, so a resolved merge (plus
+any feature commits added since) is what gets released.
 
 `.github/workflows/copilot-autopilot.yml` (every 15 minutes) then drives
 each such PR to a merge without a human: it waits for Copilot to finish,
@@ -76,8 +83,8 @@ marks the PR ready, waits for CI (`build`, `pre-commit`, `lint`, `unit` -
 not `e2e`, which needs an `HCLOUD_TOKEN` this fork doesn't have), requests
 a Copilot code review, and asks `@copilot` to fix whatever is left
 (markers, failing CI, review comments). Once it's clean it merges the PR
-and reruns `cut-fork-release.yml`, which now merges cleanly and cuts the
-release. See `scripts/copilot-autopilot.sh` for the exact steps.
+into `base/vX.Y.Z` and reruns `cut-fork-release.yml`, which now merges
+cleanly and cuts the release from it. See `scripts/copilot-autopilot.sh` for the exact steps.
 
 After 3 rounds of asking Copilot (`MAX_ROUNDS`), remaining review comments
 no longer block the merge. Red CI or leftover markers do, since they'd

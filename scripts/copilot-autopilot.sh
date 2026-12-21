@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Drives every open "resolve/<tag>" PR (opened by scripts/cut-fork-tag.sh
-# on a release conflict) to a merge into $FEATURE_BRANCH without a human:
-# GitHub Copilot coding agent fixes the code, Copilot code review reviews
-# it, and this script merges once it's clean and then reruns
-# cut-fork-release.yml to cut the release.
+# on a release conflict) to a merge into its "base/<tag>" branch without a
+# human: GitHub Copilot coding agent fixes the code, Copilot code review
+# reviews it, and this script merges once it's clean and then reruns
+# cut-fork-release.yml to cut the release from base/<tag>.
 #
 # Meant to be run repeatedly (see .github/workflows/copilot-autopilot.yml);
 # each run moves each PR at most one step forward:
@@ -29,14 +29,13 @@
 #
 # Usage: scripts/copilot-autopilot.sh
 #
-# Requires: GH_REPO, FEATURE_BRANCH, GH_TOKEN set to a real user PAT
+# Requires: GH_REPO, GH_TOKEN set to a real user PAT
 # (Copilot ignores @copilot mentions from bots), run from the repo root
 # with upstream tags fetched as refs/upstream-tags/* (see
 # cut-fork-release.yml for why).
 set -euo pipefail
 
 : "${GH_REPO:?GH_REPO env var must be set}"
-: "${FEATURE_BRANCH:?FEATURE_BRANCH env var must be set}"
 max_rounds=${MAX_ROUNDS:-3}
 # e2e is left out on purpose: it needs an HCLOUD_TOKEN this fork doesn't have.
 required_checks=${REQUIRED_CHECKS:-build pre-commit lint unit}
@@ -180,12 +179,12 @@ drive() {
 
   # 7. Land it, and cut the release now that the merge is clean.
   gh pr merge "$pr" --merge --delete-branch --match-head-commit "$sha"
-  echo "PR #$pr: merged into $FEATURE_BRANCH, rerunning cut-fork-release.yml."
+  echo "PR #$pr: merged into base/$tag, rerunning cut-fork-release.yml."
   gh workflow run cut-fork-release.yml --ref main
 }
 
-prs=$(gh pr list --state open --base "$FEATURE_BRANCH" --json number,headRefName \
-  --jq '.[] | select(.headRefName | startswith("resolve/")) | .number')
+prs=$(gh pr list --state open --json number,headRefName,baseRefName \
+  --jq '.[] | select((.headRefName | startswith("resolve/")) and .baseRefName == "base/" + (.headRefName | ltrimstr("resolve/"))) | .number')
 if [[ -z "$prs" ]]; then
   echo "No resolve PRs open."
   exit 0
