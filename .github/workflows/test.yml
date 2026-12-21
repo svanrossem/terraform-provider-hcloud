@@ -45,12 +45,8 @@ jobs:
     if: >
       github.repository == 'hetznercloud/terraform-provider-hcloud' && (
       github.event_name == 'push' ||
-<<<<<<< HEAD
-      github.event_name == 'pull_request' ||
-      github.event_name == 'workflow_dispatch'
-=======
-      github.event.pull_request.draft == false)
->>>>>>> origin/allow-rebuilding-with-image-or-user-data
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.draft == false))
     needs: [unit]
     runs-on: ubuntu-latest
 
