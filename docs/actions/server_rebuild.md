@@ -3,7 +3,8 @@ page_title: "hcloud_server_rebuild Action - hcloud"
 subcategory: ""
 description: |-
   Rebuild a server in Hetzner Cloud.
-  WARNING: Rebuilding a server will destroy all data on the server's disk. Make sure you have backups before proceeding.
+  ~> Warning: Rebuilding a server will destroy all data on the server's disk.
+  Make sure you have backups before proceeding.
   See the Rebuild a Server documentation https://docs.hetzner.cloud/reference/cloud#tag/server-actions/rebuild_server for more details.
 ---
 
@@ -57,8 +58,8 @@ action "hcloud_server_rebuild" "example" {
 
 ### Required
 
-- `server_id` (Number) ID of the server to rebuild.
 - `image` (String) Name or ID of the image to rebuild the server from.
+- `server_id` (Number) ID of the server to rebuild.
 
 ### Optional
 
