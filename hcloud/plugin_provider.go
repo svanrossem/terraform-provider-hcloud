@@ -21,10 +21,20 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/datacenter"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingipassignment"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/image"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencemodel"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencetoken"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencetokentype"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancernetwork"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertype"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/location"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/networkmember"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/primaryip"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/rdns"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/servernetwork"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/servertype"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/storagebox"
@@ -207,10 +217,23 @@ func (p *PluginProvider) DataSources(_ context.Context) []func() datasource.Data
 	return []func() datasource.DataSource{
 		datacenter.NewDataSource,
 		datacenter.NewDataSourceList,
+		floatingip.NewDataSource,
+		floatingip.NewDataSourceList,
+		image.NewDataSource,
+		image.NewDataSourceList,
+		inferencemodel.NewDataSource,
+		inferencemodel.NewDataSourceList,
+		inferencetoken.NewDataSource,
+		inferencetoken.NewDataSourceList,
+		inferencetokentype.NewDataSource,
+		inferencetokentype.NewDataSourceList,
 		loadbalancertype.NewDataSource,
 		loadbalancertype.NewDataSourceList,
 		location.NewDataSource,
 		location.NewDataSourceList,
+		networkmember.NewDataSourceList,
+		primaryip.NewDataSource,
+		primaryip.NewDataSourceList,
 		servertype.NewDataSource,
 		servertype.NewDataSourceList,
 		sshkey.NewDataSource,
@@ -237,8 +260,13 @@ func (p *PluginProvider) DataSources(_ context.Context) []func() datasource.Data
 // the Metadata method. All resources must have unique names.
 func (p *PluginProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
-		loadbalancer.NewNetworkResource,
-		server.NewNetworkResource,
+		inferencetoken.NewResource,
+		loadbalancernetwork.NewResource,
+		floatingip.NewResource,
+		floatingipassignment.NewResource,
+		primaryip.NewResource,
+		rdns.NewResource,
+		servernetwork.NewResource,
 		sshkey.NewResource,
 		storagebox.NewResource,
 		storageboxsnapshot.NewResource,

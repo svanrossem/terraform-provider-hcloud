@@ -2,12 +2,18 @@ package sshkey_test
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
+	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
 )
@@ -15,50 +21,59 @@ import (
 func TestAccSSHKeyDataSource(t *testing.T) {
 	tmplMan := testtemplate.Manager{}
 
-	res := sshkey.NewRData(t, "datasource-test")
-	sshKeyByName := &sshkey.DData{
-		SSHKeyName: res.TFID() + ".name",
+	var hcSSHKey hcloud.SSHKey
+
+	sks := sshkey.NewBlueprint(t)
+
+	byID := &sshkey.DData{
+		SSHKeyID: sks.SSHKeyA.TFID() + ".id",
 	}
-	sshKeyByName.SetRName("sshkey_by_name")
-	sshKeyByID := &sshkey.DData{
-		SSHKeyID: res.TFID() + ".id",
+	byID.SetRName("by_id")
+
+	byName := &sshkey.DData{
+		SSHKeyName: sks.SSHKeyA.TFID() + ".name",
 	}
-	sshKeyByID.SetRName("sshkey_by_id")
-	sshKeyBySel := &sshkey.DData{
-		LabelSelector: fmt.Sprintf("key=${%s.labels[\"key\"]}", res.TFID()),
+	byName.SetRName("by_name")
+
+	byLabel := &sshkey.DData{
+		LabelSelector: fmt.Sprintf(`key=${%s.labels["key"]}`, sks.SSHKeyA.TFID()),
 	}
-	sshKeyBySel.SetRName("sshkey_by_sel")
+	byLabel.SetRName("by_label")
+
+	configStateChecks := func(tfID string) []statecheck.StateCheck {
+		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcSSHKey.ID })),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(sks.SSHKeyA.Name)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("public_key"), knownvalue.StringExact(sks.SSHKeyA.PublicKey)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("fingerprint"), knownvalue.StringExact(sks.SSHKeyA.FingerPrint)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact(sks.SSHKeyA.Labels["key"])})),
+		}
+	}
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
-		ProtoV6ProviderFactories: teste2e.ProtoV6ProviderFactories(),
+		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
 		CheckDestroy:             testsupport.CheckAPIResourceAllAbsent(sshkey.ResourceType, sshkey.GetAPIResource()),
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", res,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
+				),
+				Check: resource.ComposeTestCheckFunc(
+					testsupport.CheckAPIResourcePresent(sks.SSHKeyA.TFID(), testsupport.CopyAPIResource(&hcSSHKey, sshkey.GetAPIResource())),
 				),
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", res,
-					"testdata/d/hcloud_ssh_key", sshKeyByName,
-					"testdata/d/hcloud_ssh_key", sshKeyByID,
-					"testdata/d/hcloud_ssh_key", sshKeyBySel,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
+					"testdata/d/hcloud_ssh_key", byID,
+					"testdata/d/hcloud_ssh_key", byName,
+					"testdata/d/hcloud_ssh_key", byLabel,
 				),
-
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(sshKeyByName.TFID(),
-						"name", fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt)),
-					resource.TestCheckResourceAttr(sshKeyByName.TFID(), "public_key", res.PublicKey),
-
-					resource.TestCheckResourceAttr(sshKeyByID.TFID(),
-						"name", fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt)),
-					resource.TestCheckResourceAttr(sshKeyByID.TFID(), "public_key", res.PublicKey),
-
-					resource.TestCheckResourceAttr(sshKeyBySel.TFID(),
-						"name", fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt)),
-					resource.TestCheckResourceAttr(sshKeyBySel.TFID(), "public_key", res.PublicKey),
+				ConfigStateChecks: slices.Concat(
+					configStateChecks(byID.TFID()),
+					configStateChecks(byName.TFID()),
+					configStateChecks(byLabel.TFID()),
 				),
 			},
 		},

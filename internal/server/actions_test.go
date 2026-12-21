@@ -15,6 +15,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
 )
@@ -24,14 +25,14 @@ func TestAccServerActions(t *testing.T) {
 
 	s := &hcloud.Server{}
 
-	sk := sshkey.NewRData(t, "server-actions")
+	sks := sshkey.NewBlueprint(t)
 
 	res := &server.RData{
 		Name:         "server-actions",
 		Type:         teste2e.TestServerType,
 		Image:        teste2e.TestImage,
 		LocationName: teste2e.TestLocationName,
-		SSHKeys:      []string{sk.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res.SetRName("default")
 
@@ -70,12 +71,12 @@ func TestAccServerActions(t *testing.T) {
 			tfversion.SkipBelow(tfversion.Version1_14_0),
 		},
 		PreCheck:                 teste2e.PreCheck(t),
-		ProtoV6ProviderFactories: teste2e.ProtoV6ProviderFactories(),
+		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
 
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", sk,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res,
 					"testdata/a/hcloud_server", resActionPoweroff,
 					"testdata/a/hcloud_server", resActionPoweron,

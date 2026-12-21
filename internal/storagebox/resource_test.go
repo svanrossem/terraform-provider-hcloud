@@ -16,6 +16,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/storagebox"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
 )
@@ -64,14 +65,14 @@ func TestAccStorageBoxResource(t *testing.T) {
 		}
 	`
 
-	sshKey := sshkey.NewRData(t, "storage-box")
+	sks := sshkey.NewBlueprint(t)
 
 	resWithSSHKey := testtemplate.DeepCopy(t, resOptional)
-	resWithSSHKey.SSHKeys = []string{sshKey.PublicKey}
+	resWithSSHKey.SSHKeys = []string{sks.SSHKeyA.PublicKey}
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
-		ProtoV6ProviderFactories: teste2e.ProtoV6ProviderFactories(),
+		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
 		CheckDestroy:             testsupport.CheckAPIResourceAllAbsent(storagebox.ResourceType, storagebox.GetAPIResource()),
 		Steps: []resource.TestStep{
 			{
@@ -102,10 +103,8 @@ func TestAccStorageBoxResource(t *testing.T) {
 			},
 			{
 				// Import
-
-				Config:                  tmplMan.Render(t, "testdata/r/hcloud_storage_box", res),
-				ImportState:             true,
 				ResourceName:            res.TFID(),
+				ImportState:             true,
 				ImportStateId:           res.Name,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"password"}, // Not returned in the API
@@ -168,7 +167,7 @@ func TestAccStorageBoxResource(t *testing.T) {
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("password"), knownvalue.StringExact(resWithSSHKey.Password)),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"foo": knownvalue.StringExact("bar")})),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("ssh_keys"), knownvalue.SetSizeExact(1)),
-					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("ssh_keys").AtSliceIndex(0), knownvalue.StringExact(sshKey.PublicKey)),
+					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("ssh_keys").AtSliceIndex(0), knownvalue.StringExact(sks.SSHKeyA.PublicKey)),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("access_settings").AtMapKey("reachable_externally"), knownvalue.Bool(true)),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("access_settings").AtMapKey("samba_enabled"), knownvalue.Bool(true)),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("access_settings").AtMapKey("ssh_enabled"), knownvalue.Bool(true)),
@@ -186,10 +185,8 @@ func TestAccStorageBoxResource(t *testing.T) {
 			{
 				// Import resource with all fields set
 				// Regression test for https://github.com/hetznercloud/terraform-provider-hcloud/issues/1287
-
-				Config:                  tmplMan.Render(t, "testdata/r/hcloud_storage_box", resOptional),
-				ImportState:             true,
 				ResourceName:            resOptional.TFID(),
+				ImportState:             true,
 				ImportStateId:           resOptional.Name,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"password", "ssh_keys"}, // Not returned in the API

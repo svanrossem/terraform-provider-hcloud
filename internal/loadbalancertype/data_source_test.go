@@ -1,12 +1,17 @@
 package loadbalancertype_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertype"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
 )
 
@@ -19,9 +24,24 @@ func TestAccLoadBalancerTypeDataSource(t *testing.T) {
 	byID := &loadbalancertype.DData{LoadBalancerTypeID: "1"}
 	byID.SetRName("by_id")
 
+	configStateChecks := func(tfID string) []statecheck.StateCheck {
+		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), knownvalue.Int64Exact(1)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact("lb11")),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("description"), knownvalue.StringExact("LB11")),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("max_assigned_certificates"), knownvalue.Int64Exact(10)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("max_connections"), knownvalue.Int64Exact(10000)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("max_services"), knownvalue.Int64Exact(5)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("max_targets"), knownvalue.Int64Exact(25)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("is_deprecated"), knownvalue.Bool(false)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("deprecation_announced"), knownvalue.Null()),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("unavailable_after"), knownvalue.Null()),
+		}
+	}
+
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
-		ProtoV6ProviderFactories: teste2e.ProtoV6ProviderFactories(),
+		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
@@ -29,51 +49,9 @@ func TestAccLoadBalancerTypeDataSource(t *testing.T) {
 					"testdata/d/hcloud_load_balancer_type", byID,
 				),
 
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(byName.TFID(), "id", "1"),
-					resource.TestCheckResourceAttr(byName.TFID(), "name", "lb11"),
-					resource.TestCheckResourceAttr(byName.TFID(), "description", "LB11"),
-					resource.TestCheckResourceAttr(byName.TFID(), "max_assigned_certificates", "10"),
-					resource.TestCheckResourceAttr(byName.TFID(), "max_connections", "10000"),
-					resource.TestCheckResourceAttr(byName.TFID(), "max_services", "5"),
-					resource.TestCheckResourceAttr(byName.TFID(), "max_targets", "25"),
-
-					resource.TestCheckResourceAttr(byID.TFID(), "id", "1"),
-					resource.TestCheckResourceAttr(byID.TFID(), "name", "lb11"),
-					resource.TestCheckResourceAttr(byID.TFID(), "description", "LB11"),
-					resource.TestCheckResourceAttr(byID.TFID(), "max_assigned_certificates", "10"),
-					resource.TestCheckResourceAttr(byID.TFID(), "max_connections", "10000"),
-					resource.TestCheckResourceAttr(byID.TFID(), "max_services", "5"),
-					resource.TestCheckResourceAttr(byID.TFID(), "max_targets", "25"),
-				),
-			},
-		},
-	})
-}
-
-func TestAccLoadBalancerTypeDataSourceList(t *testing.T) {
-	tmplMan := testtemplate.Manager{}
-
-	all := &loadbalancertype.DDataList{}
-	all.SetRName("all")
-
-	resource.ParallelTest(t, resource.TestCase{
-		PreCheck:                 teste2e.PreCheck(t),
-		ProtoV6ProviderFactories: teste2e.ProtoV6ProviderFactories(),
-		Steps: []resource.TestStep{
-			{
-				Config: tmplMan.Render(t,
-					"testdata/d/hcloud_load_balancer_types", all,
-				),
-
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(all.TFID(), "load_balancer_types.0.id", "1"),
-					resource.TestCheckResourceAttr(all.TFID(), "load_balancer_types.0.name", "lb11"),
-					resource.TestCheckResourceAttr(all.TFID(), "load_balancer_types.0.description", "LB11"),
-					resource.TestCheckResourceAttr(all.TFID(), "load_balancer_types.0.max_assigned_certificates", "10"),
-					resource.TestCheckResourceAttr(all.TFID(), "load_balancer_types.0.max_connections", "10000"),
-					resource.TestCheckResourceAttr(all.TFID(), "load_balancer_types.0.max_services", "5"),
-					resource.TestCheckResourceAttr(all.TFID(), "load_balancer_types.0.max_targets", "25"),
+				ConfigStateChecks: slices.Concat(
+					configStateChecks(byName.TFID()),
+					configStateChecks(byID.TFID()),
 				),
 			},
 		},

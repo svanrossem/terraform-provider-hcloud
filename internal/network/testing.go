@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/networksubnet"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
 )
 
@@ -69,36 +70,66 @@ func (d *DDataList) TFID() string {
 	return fmt.Sprintf("data.%s.%s", DataSourceListType, d.RName())
 }
 
-// RDataSubnet defines the fields for the "testdata/r/hcloud_network_subnet"
-// template.
-type RDataSubnet struct {
-	testtemplate.DataCommon
+type Blueprint struct {
+	NetworkA *RData
+	SubnetA1 *networksubnet.RData
+	SubnetA2 *networksubnet.RData
 
-	Type        string
-	NetworkID   string
-	NetworkZone string
-	IPRange     string
-	VSwitchID   string
-
-	DependsOn []string
+	NetworkB *RData
+	SubnetB1 *networksubnet.RData
+	SubnetB2 *networksubnet.RData
 }
 
-// TFID returns the resource identifier.
-func (d *RDataSubnet) TFID() string {
-	return fmt.Sprintf("%s.%s", SubnetResourceType, d.RName())
-}
+func NewBlueprint(t *testing.T) *Blueprint {
+	t.Helper()
 
-// RDataRoute defines the fields for the "testdata/r/hcloud_network_route"
-// template.
-type RDataRoute struct {
-	testtemplate.DataCommon
+	b := &Blueprint{}
 
-	NetworkID   string
-	Destination string
-	Gateway     string
-}
+	// Network A
+	b.NetworkA = &RData{
+		Name:    "a",
+		IPRange: "10.0.0.0/16",
+	}
+	b.NetworkA.SetRName("network_a")
 
-// TFID returns the resource identifier.
-func (d *RDataRoute) TFID() string {
-	return fmt.Sprintf("%s.%s", RouteResourceType, d.RName())
+	b.SubnetA1 = &networksubnet.RData{
+		NetworkID:   b.NetworkA.TFID() + ".id",
+		NetworkZone: "eu-central",
+		IPRange:     "10.0.1.0/24",
+		Type:        "cloud",
+	}
+	b.SubnetA1.SetRName("subnet_a1")
+
+	b.SubnetA2 = &networksubnet.RData{
+		NetworkID:   b.NetworkA.TFID() + ".id",
+		NetworkZone: "eu-central",
+		IPRange:     "10.0.2.0/24",
+		Type:        "cloud",
+	}
+	b.SubnetA2.SetRName("subnet_a2")
+
+	// Network B
+	b.NetworkB = &RData{
+		Name:    "b",
+		IPRange: "172.16.0.0/16",
+	}
+	b.NetworkB.SetRName("network_b")
+
+	b.SubnetB1 = &networksubnet.RData{
+		NetworkID:   b.NetworkB.TFID() + ".id",
+		NetworkZone: "eu-central",
+		IPRange:     "172.16.1.0/24",
+		Type:        "cloud",
+	}
+	b.SubnetB1.SetRName("subnet_b1")
+
+	b.SubnetB2 = &networksubnet.RData{
+		NetworkID:   b.NetworkB.TFID() + ".id",
+		NetworkZone: "eu-central",
+		IPRange:     "172.16.2.0/24",
+		Type:        "cloud",
+	}
+	b.SubnetB2.SetRName("subnet_b2")
+
+	return b
 }

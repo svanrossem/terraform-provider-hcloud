@@ -7,16 +7,18 @@ import (
 
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/certificate"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/firewall"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/image"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/firewallattachment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancerservice"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertarget"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/networkroute"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/networksubnet"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/placementgroup"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/primaryip"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/rdns"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/snapshot"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/volume"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/volumeattachment"
 )
 
 func TestProvider(t *testing.T) {
@@ -30,23 +32,19 @@ func TestProvider_Resources(t *testing.T) {
 	expectedResources := []string{
 		certificate.ResourceType,
 		firewall.ResourceType,
-		firewall.AttachmentResourceType,
+		firewallattachment.ResourceType,
 		certificate.UploadedResourceType,
 		certificate.ManagedResourceType,
-		floatingip.AssignmentResourceType,
-		floatingip.ResourceType,
-		primaryip.ResourceType,
 		loadbalancer.ResourceType,
-		loadbalancer.ServiceResourceType,
-		loadbalancer.TargetResourceType,
+		loadbalancerservice.ResourceType,
+		loadbalancertarget.ResourceType,
 		network.ResourceType,
-		network.RouteResourceType,
-		network.SubnetResourceType,
-		rdns.ResourceType,
+		networkroute.ResourceType,
+		networksubnet.ResourceType,
 		server.ResourceType,
 		snapshot.ResourceType,
-		volume.AttachmentResourceType,
 		volume.ResourceType,
+		volumeattachment.ResourceType,
 		placementgroup.ResourceType,
 	}
 
@@ -65,12 +63,6 @@ func TestProvider_DataSources(t *testing.T) {
 		certificate.DataSourceListType,
 		firewall.DataSourceType,
 		firewall.DataSourceListType,
-		floatingip.DataSourceType,
-		floatingip.DataSourceListType,
-		primaryip.DataSourceType,
-		primaryip.DataSourceListType,
-		image.DataSourceType,
-		image.DataSourceListType,
 		loadbalancer.DataSourceType,
 		loadbalancer.DataSourceListType,
 		network.DataSourceType,
