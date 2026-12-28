@@ -43,9 +43,10 @@ jobs:
 
   e2e:
     if: >
+      github.repository == 'hetznercloud/terraform-provider-hcloud' && (
       github.event_name == 'push' ||
-      github.event_name == 'pull_request' ||
-      github.event_name == 'workflow_dispatch'
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.draft == false))
     needs: [unit]
     runs-on: ubuntu-latest
 
