@@ -85,8 +85,8 @@ if ! git merge "origin/$FEATURE_BRANCH" --no-edit; then
     echo
     echo 'Please resolve and cut the release manually:'
     echo '```sh'
-    echo "git fetch upstream --tags && git fetch origin $FEATURE_BRANCH"
-    echo "git checkout -B $release_branch $upstream_tag"
+    echo "git fetch upstream '+refs/tags/*:refs/upstream-tags/*' --no-tags && git fetch origin $FEATURE_BRANCH"
+    echo "git checkout -B $release_branch refs/upstream-tags/$upstream_tag"
     echo "git merge origin/$FEATURE_BRANCH"
     echo '# resolve conflicts, then:'
     echo "git push origin $release_branch --force-with-lease"
