@@ -53,7 +53,7 @@ jobs:
       - name: Fetch upstream
         run: |
           git remote add upstream https://github.com/hetznercloud/terraform-provider-hcloud.git 2>/dev/null || true
-          git fetch upstream --tags --quiet
+          git fetch upstream --no-tags --quiet
 
       - name: Sync upstream/main into main
         run: |
