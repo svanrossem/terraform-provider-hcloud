@@ -122,8 +122,15 @@ if ! git merge "origin/$FEATURE_BRANCH" --no-edit; then
   {
     echo "Cutting the fork release for upstream \`$upstream_tag\` conflicted with \`$FEATURE_BRANCH\`."
     echo
-<<<<<<< HEAD
-    echo 'Please resolve and cut the release manually:'
+    echo "This branch is a real merge of \`$FEATURE_BRANCH\` into upstream \`$upstream_tag\`, committed with the conflict markers still in it. Once they're resolved and this PR is merged into \`$base_branch\`, \`cut-fork-release.yml\` cuts the release from it. \`$FEATURE_BRANCH\` itself is left untouched."
+    echo
+    echo 'Conflicted files:'
+    echo
+    while IFS= read -r file; do echo "- \`$file\`"; done <<< "$conflicted"
+    echo
+    echo "Driven to merge without a human by \`.github/workflows/copilot-autopilot.yml\`."
+    echo
+    echo 'If you need to cut the release manually instead:'
     echo '```sh'
     echo "git fetch upstream '+refs/tags/*:refs/upstream-tags/*' --no-tags && git fetch origin $FEATURE_BRANCH"
     echo "git checkout -B $release_branch refs/upstream-tags/$upstream_tag"
@@ -133,15 +140,6 @@ if ! git merge "origin/$FEATURE_BRANCH" --no-edit; then
     echo "git tag -a ${fork_tag} -m \"Fork release of upstream ${upstream_tag}, includes ${FEATURE_BRANCH}\""
     echo "git push origin ${fork_tag}"
     echo '```'
-=======
-    echo "This branch is a real merge of \`$FEATURE_BRANCH\` into upstream \`$upstream_tag\`, committed with the conflict markers still in it. Once they're resolved and this PR is merged into \`$base_branch\`, \`cut-fork-release.yml\` cuts the release from it. \`$FEATURE_BRANCH\` itself is left untouched."
-    echo
-    echo 'Conflicted files:'
-    echo
-    while IFS= read -r file; do echo "- \`$file\`"; done <<< "$conflicted"
-    echo
-    echo "Driven to merge without a human by \`.github/workflows/copilot-autopilot.yml\`."
->>>>>>> origin/allow-rebuilding-with-image-or-user-data
   } > "$body_file"
 
   pr_url=$(gh pr create \

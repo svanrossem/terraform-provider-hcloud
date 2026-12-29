@@ -53,16 +53,12 @@ jobs:
       - name: Fetch upstream
         run: |
           git remote add upstream https://github.com/hetznercloud/terraform-provider-hcloud.git 2>/dev/null || true
-<<<<<<< HEAD
-          git fetch upstream --no-tags --quiet
-=======
           # Upstream tags go into their own namespace, not refs/tags: fork
           # release tags share upstream's names (vX.Y.Z) but point at other
           # commits, so fetching them into refs/tags fails with "would
           # clobber existing tag". --no-tags stops git's tag-following from
           # importing them into refs/tags anyway.
           git fetch upstream '+refs/heads/*:refs/remotes/upstream/*' '+refs/tags/*:refs/upstream-tags/*' --no-tags --quiet
->>>>>>> origin/allow-rebuilding-with-image-or-user-data
 
       - name: Sync upstream/main into main
         run: |
